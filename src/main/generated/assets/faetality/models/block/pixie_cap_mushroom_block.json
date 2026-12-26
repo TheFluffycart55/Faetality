@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "faetality:block/pixie_cap_mushroom_block"
+  }
+}

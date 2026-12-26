@@ -2,6 +2,11 @@ package net.faetality;
 
 import net.fabricmc.api.ModInitializer;
 
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.faetality.block.FaeBlocks;
+import net.faetality.entity.FaeEntities;
+import net.faetality.entity.custom.FaeEntity;
+import net.faetality.item.FaeItems;
 import net.minecraft.resources.Identifier;
 
 import org.slf4j.Logger;
@@ -17,10 +22,11 @@ public class Faetality implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		// This code runs as soon as Minecraft is in a mod-load-ready state.
-		// However, some things (like resources) may still be uninitialized.
-		// Proceed with mild caution.
+		FaeItems.initialize();
+		FaeBlocks.initialize();
+		FaeEntities.initialize();
 
+		FabricDefaultAttributeRegistry.register(FaeEntities.FAE, FaeEntity.createFaeAttributes());
 		LOGGER.info("Hello Fabric world!");
 	}
 

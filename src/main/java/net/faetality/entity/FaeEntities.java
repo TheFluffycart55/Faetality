@@ -1,0 +1,36 @@
+package net.faetality.entity;
+
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.faetality.Faetality;
+import net.faetality.entity.custom.FaeEntity;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.monster.Monster;
+
+public class FaeEntities {
+    public static final EntityType<FaeEntity> FAE = register(
+            FaeEntityTypeIDs.FAE,
+            EntityType.Builder.<FaeEntity>of(FaeEntity::new, MobCategory.MONSTER)
+                    .sized(0.75f, 1.75f),
+            FaeEntity.createFaeAttributes()
+    );
+
+    private static <T extends Entity> EntityType<T> register(ResourceKey<EntityType<?>> key, EntityType.Builder<T> builder) {
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
+    }
+
+    private static <T extends Monster> EntityType<T> register(ResourceKey<EntityType<?>> key, EntityType.Builder<T> builder, AttributeSupplier.Builder attributes) {
+        EntityType<T> type = register(key, builder);
+        FabricDefaultAttributeRegistry.register(type, attributes);
+        return type;
+    }
+
+    public static void initialize() {
+        Faetality.LOGGER.info("Registering entities for Faetality!");
+    }
+}

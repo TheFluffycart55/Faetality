@@ -1,0 +1,8 @@
+// 26.4.1	-999999999-01-01T00:00:00	Faetality/ExampleModModelProvider
+aeedbb36a456a20771009dafea79eb85f01404cd assets/faetality/blockstates/pixie_cap_mushroom_block.json
+b1d1a7377830830e037aaad36277f0de9b1cc60e assets/faetality/items/fae_bottle.json
+cb0e5b5f084d76ecdec3e4619412ef12fbc82a08 assets/faetality/items/pixie_cap_mushroom_block.json
+7a49510824c367beae502a51fa15b1e16d0a9ab8 assets/faetality/items/pixie_dust.json
+389bd25a4d36b79e3ea1d7f3bd77d7d518e557ce assets/faetality/models/block/pixie_cap_mushroom_block.json
+2a12e56a82d82175886abb38511bd77e15380125 assets/faetality/models/item/fae_bottle.json
+0c2f758f215f33cb037a4cf2661cff3f38c316f2 assets/faetality/models/item/pixie_dust.json
