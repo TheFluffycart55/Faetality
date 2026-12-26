@@ -25,8 +25,8 @@ public class FaeEntities {
 
     public static final EntityType<FaeDustProjectileEntity> FAE_DUST_PROJECTILE = register(
             FaeEntityTypeIDs.FAE_DUST_PROJECTILE,
-            EntityType.Builder.of(FaeDustProjectileEntity::new, MobCategory.MISC).noLootTable().sized(0.3125F, 0.3125F).clientTrackingRange(4).updateInterval(10)
-            //TODO: figure out how to make it accept that constructor ;-;
+            EntityType.Builder.<FaeDustProjectileEntity>of(FaeDustProjectileEntity::new, MobCategory.MISC).noLootTable().sized(0.3125F, 0.3125F).clientTrackingRange(4).updateInterval(10)
+            //TODO: watch whether `<FaeDustProjectileEntity>of` does actually work
     );
 
 
