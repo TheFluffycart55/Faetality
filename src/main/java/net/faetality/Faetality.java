@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.faetality.block.FaeBlocks;
 import net.faetality.entity.FaeEntities;
+import net.faetality.entity.NamelessEffect;
 import net.faetality.entity.custom.FaeEntity;
 import net.faetality.item.FaeItems;
 import net.minecraft.resources.Identifier;
@@ -25,6 +26,7 @@ public class Faetality implements ModInitializer {
 		FaeItems.initialize();
 		FaeBlocks.initialize();
 		FaeEntities.initialize();
+		NamelessEffect.initialize();
 
 		FabricDefaultAttributeRegistry.register(FaeEntities.FAE, FaeEntity.createFaeAttributes());
 		LOGGER.info("Hello Fabric world!");

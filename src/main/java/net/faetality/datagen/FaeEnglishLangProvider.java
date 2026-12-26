@@ -16,5 +16,7 @@ public class FaeEnglishLangProvider extends FabricLanguageProvider {
     public void generateTranslations(HolderLookup.Provider holderLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add(FaeItems.PIXIE_DUST, "Pixie Dust");
         translationBuilder.add(FaeItems.FAE_BOTTLE, "Fae Bottle");
+        translationBuilder.add(FaeItems.FAE_BOTTLE, "Fae Bottle");
+        translationBuilder.add("effect.faetality.nameless", "nameless");
     }
 }
