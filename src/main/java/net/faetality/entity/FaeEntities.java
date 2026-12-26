@@ -16,7 +16,7 @@ public class FaeEntities {
     public static final EntityType<FaeEntity> FAE = register(
             FaeEntityTypeIDs.FAE,
             EntityType.Builder.<FaeEntity>of(FaeEntity::new, MobCategory.MONSTER)
-                    .sized(0.75f, 1.75f),
+                    .sized(0.75f, 0.75f),
             FaeEntity.createFaeAttributes()
     );
 

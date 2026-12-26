@@ -78,17 +78,17 @@ public class FaeModel extends EntityModel<FaeRenderState> {
     @Override
     public void setupAnim(FaeRenderState entity) {
         this.root.getAllParts().forEach(ModelPart::resetPose);
-        this.applyHeadRotation(entity.yRot, entity.xRot);
+//        this.applyHeadRotation(entity.yRot, entity.xRot);
 
         this.idleAnimation.apply(entity.idleAnimationState, entity.ageInTicks, 1f);
     }
 
-    private void applyHeadRotation(float headYaw, float headPitch)
-    {
-        headYaw = Mth.clampedLerp(headYaw, -30f, 30f);
-        headPitch = Mth.clampedLerp(headPitch, -25f, 45);
-
-        this.head.yRot = headYaw * ((float)Math.PI / 180f);
-        this.head.xRot = headPitch * ((float)Math.PI / 180f);
-    }
+//    private void applyHeadRotation(float headYaw, float headPitch)
+//    {
+//        headYaw = Mth.clampedLerp(headYaw, -30f, 30f);
+//        headPitch = Mth.clampedLerp(headPitch, -25f, 45);
+//
+//        this.head.yRot = headYaw * ((float)Math.PI / -180f);
+//        this.head.xRot = headPitch * ((float)Math.PI / -180f);
+//    }
 }

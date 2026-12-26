@@ -1,18 +1,28 @@
 package net.faetality.entity.custom;
 
+import net.faetality.entity.FaeEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.AnimationState;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -20,18 +30,29 @@ import java.util.Objects;
 
 public class FaeEntity extends Monster {
     private @Nullable BlockPos boundOrigin;
+    protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID;
     public final AnimationState idleAnimationState = new AnimationState();
     private int idleAnimationTimeout = 0;
 
     public FaeEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        this.moveControl = new FaeEntity.FaeMoveControl<>(this);
+    }
+
+    protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+        super.defineSynchedData(entityData);
+        entityData.define(DATA_FLAGS_ID, (byte)0);
+    }
+
+    static {
+        DATA_FLAGS_ID = SynchedEntityData.defineId(FaeEntity.class, EntityDataSerializers.BYTE);
     }
 
     private void setupAnimationStates()
     {
         if (this.idleAnimationTimeout <= 0)
         {
-            this.idleAnimationTimeout = 1200;
+            this.idleAnimationTimeout = 60;
             this.idleAnimationState.start(this.tickCount);
         }
         else --this.idleAnimationTimeout;
@@ -40,7 +61,7 @@ public class FaeEntity extends Monster {
     @Override
     public void tick() {
         super.tick();
-
+        this.setNoGravity(true);
         if (this.level().isClientSide())
         {
             this.setupAnimationStates();
@@ -50,15 +71,18 @@ public class FaeEntity extends Monster {
     public void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(8, new FaeEntity.VexRandomMoveGoal());
+        this.goalSelector.addGoal(4, new FaeEntity.FaeChargeAttackGoal());
+        this.goalSelector.addGoal(8, new FaeEntity.FaeRandomMoveGoal());
         this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 3.0F, 1.0F));
-        this.goalSelector.addGoal(10, new LookAtPlayerGoal(this, Mob.class, 8.0F));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, true));
     }
 
     public static AttributeSupplier.Builder createFaeAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 16.0F)
+                .add(Attributes.FLYING_SPEED, 12.0F)
+                .add(Attributes.MOVEMENT_SPEED, 3.0F)
+                .add(Attributes.SAFE_FALL_DISTANCE, 300.0F)
                 .add(Attributes.ATTACK_DAMAGE, 1.0F);
     }
 
@@ -66,15 +90,136 @@ public class FaeEntity extends Monster {
         return this.boundOrigin;
     }
 
-    private class VexRandomMoveGoal extends Goal {
-        public VexRandomMoveGoal() {
+    protected PathNavigation createNavigation(final Level level) {
+        FlyingPathNavigation flyingPathNavigation = new FlyingPathNavigation(this, level);
+        flyingPathNavigation.setCanOpenDoors(false);
+        flyingPathNavigation.setCanFloat(true);
+        flyingPathNavigation.setRequiredPathLength(48.0F);
+        return flyingPathNavigation;
+    }
+
+    private boolean getFaeFlag(final int flag) {
+        int flags = (Byte)this.entityData.get(DATA_FLAGS_ID);
+        return (flags & flag) != 0;
+    }
+
+    private void setFaeFlag(final int flag, final boolean value) {
+        int flags = (Byte)this.entityData.get(DATA_FLAGS_ID);
+        if (value) {
+            flags |= flag;
+        } else {
+            flags &= ~flag;
+        }
+
+        this.entityData.set(DATA_FLAGS_ID, (byte)(flags & 255));
+    }
+
+    public boolean isCharging() {
+        return this.getFaeFlag(1);
+    }
+
+    public void setIsCharging(final boolean value) {
+        this.setFaeFlag(1, value);
+    }
+
+    private class FaeMoveControl<T extends Mob> extends MoveControl<T> {
+        public FaeMoveControl(final T fae) {
+            Objects.requireNonNull(FaeEntity.this);
+            super(fae);
+        }
+
+        public void tick() {
+            if (this.operation == Operation.MOVE_TO) {
+                Vec3 delta = new Vec3(this.wantedX - FaeEntity.this.getX(), this.wantedY - FaeEntity.this.getY(), this.wantedZ - FaeEntity.this.getZ());
+                double deltaLength = delta.length();
+                if (deltaLength < FaeEntity.this.getBoundingBox().getSize()) {
+                    this.operation = Operation.WAIT;
+                    FaeEntity.this.setDeltaMovement(FaeEntity.this.getDeltaMovement().scale((double)0.5F));
+                } else {
+                    FaeEntity.this.addDeltaMovement(delta.scale(this.speedModifier * 0.05 / deltaLength));
+                    if (FaeEntity.this.getTarget() == null) {
+                        Vec3 movement = FaeEntity.this.getDeltaMovement();
+                        FaeEntity.this.setYRot(-((float) Mth.atan2(movement.x, movement.z)) * (180F / (float)Math.PI));
+                        FaeEntity.this.yBodyRot = FaeEntity.this.getYRot();
+                    } else {
+                        double tx = FaeEntity.this.getTarget().getX() - FaeEntity.this.getX();
+                        double tz = FaeEntity.this.getTarget().getZ() - FaeEntity.this.getZ();
+                        FaeEntity.this.setYRot(-((float)Mth.atan2(tx, tz)) * (180F / (float)Math.PI));
+                        FaeEntity.this.yBodyRot = FaeEntity.this.getYRot();
+                    }
+                }
+
+            }
+        }
+    }
+
+    private class FaeChargeAttackGoal extends Goal {
+        public FaeChargeAttackGoal() {
             Objects.requireNonNull(FaeEntity.this);
             super();
             this.setFlags(EnumSet.of(Flag.MOVE));
         }
 
         public boolean canUse() {
-            return !FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.random.nextInt(reducedTickDelay(7)) == 0;
+            LivingEntity target = FaeEntity.this.getTarget();
+            if (target != null && target.isAlive() && !FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.random.nextInt(reducedTickDelay(7)) == 0) {
+                return FaeEntity.this.distanceToSqr(target) > (double)4.0F;
+            } else {
+                return false;
+            }
+        }
+
+        public boolean canContinueToUse() {
+            return FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.isCharging() && FaeEntity.this.getTarget() != null && FaeEntity.this.getTarget().isAlive();
+        }
+
+        public void start() {
+            LivingEntity attackTarget = FaeEntity.this.getTarget();
+            if (attackTarget != null) {
+                Vec3 eyePosition = attackTarget.getEyePosition();
+                FaeEntity.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, (double)1.0F);
+            }
+
+            FaeEntity.this.setIsCharging(true);
+            FaeEntity.this.playSound(SoundEvents.VEX_CHARGE);
+        }
+
+        public void stop() {
+            FaeEntity.this.setIsCharging(false);
+        }
+
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        public void tick() {
+            LivingEntity attackTarget = FaeEntity.this.getTarget();
+            if (attackTarget != null) {
+                if (FaeEntity.this.getBoundingBox().intersects(attackTarget.getBoundingBox())) {
+                    FaeEntity.this.doHurtTarget(getServerLevel(FaeEntity.this.level()), attackTarget);
+                    FaeEntity.this.setCustomName(attackTarget.getName());
+                    FaeEntity.this.setIsCharging(false);
+                } else {
+                    double distance = FaeEntity.this.distanceToSqr(attackTarget);
+                    if (distance < (double)9.0F) {
+                        Vec3 eyePosition = attackTarget.getEyePosition();
+                        FaeEntity.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, (double)1.0F);
+                    }
+                }
+
+            }
+        }
+    }
+
+    private class FaeRandomMoveGoal extends Goal {
+        public FaeRandomMoveGoal() {
+            Objects.requireNonNull(FaeEntity.this);
+            super();
+            this.setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        public boolean canUse() {
+            return !FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.random.nextInt(reducedTickDelay(14)) == 0;
         }
 
         public boolean canContinueToUse() {
@@ -87,7 +232,7 @@ public class FaeEntity extends Monster {
                 boundOrigin = FaeEntity.this.blockPosition();
             }
 
-            for(int attempts = 0; attempts < 3; ++attempts) {
+            for(int attempts = 0; attempts < 6; ++attempts) {
                 BlockPos testPos = boundOrigin.offset(FaeEntity.this.random.nextInt(15) - 7, FaeEntity.this.random.nextInt(11) - 5, FaeEntity.this.random.nextInt(15) - 7);
                 if (FaeEntity.this.level().isEmptyBlock(testPos)) {
                     FaeEntity.this.moveControl.setWantedPosition((double)testPos.getX() + (double)0.5F, (double)testPos.getY() + (double)0.5F, (double)testPos.getZ() + (double)0.5F, (double)0.25F);

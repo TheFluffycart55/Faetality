@@ -18,12 +18,14 @@ public class FaeModelProvider extends FabricModelProvider {
     @Override
     public void generateBlockStateModels(BlockModelGenerators blockStateModelGenerator) {
         blockStateModelGenerator.createTrivialBlock(FaeBlocks.PIXIE_CAP_MUSHROOM_BLOCK, TexturedModel.CUBE);
+        blockStateModelGenerator.createTrivialBlock(FaeBlocks.CURSED_BUSH, TexturedModel.ORIENTABLE);
     }
 
     @Override
     public void generateItemModels(ItemModelGenerators itemModelGenerator) {
         itemModelGenerator.generateFlatItem(FaeItems.PIXIE_DUST, ModelTemplates.FLAT_ITEM);
         itemModelGenerator.generateFlatItem(FaeItems.FAE_BOTTLE, ModelTemplates.FLAT_ITEM);
+        itemModelGenerator.generateFlatItem(FaeItems.FAE_SPAWN_EGG, ModelTemplates.FLAT_ITEM);
     }
 
     @Override

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "faetality:block/cursed_bush_bottom",
+    "front": "faetality:block/cursed_bush_front",
+    "side": "faetality:block/cursed_bush_side",
+    "top": "faetality:block/cursed_bush_top"
+  }
+}
