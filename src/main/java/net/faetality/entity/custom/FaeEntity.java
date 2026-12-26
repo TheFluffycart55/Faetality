@@ -15,10 +15,12 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -28,7 +30,12 @@ import org.jspecify.annotations.Nullable;
 import java.util.EnumSet;
 import java.util.Objects;
 
-public class FaeEntity extends Monster {
+public class FaeEntity extends Monster implements RangedAttackMob {
+    private static final double DUST_ATTACK_RANGE = 4.0F;
+    private static final int DUST_MIN_PROJECTILE_COUNT = 2;
+    private static final int DUST_MAX_PROJECTILE_COUNT = 5;
+    private static final float DUST_SPREAD_FACTOR = (float) (Math.PI * 0.5);
+
     private @Nullable BlockPos boundOrigin;
     protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID;
     public final AnimationState idleAnimationState = new AnimationState();
@@ -71,7 +78,8 @@ public class FaeEntity extends Monster {
     public void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(4, new FaeEntity.FaeChargeAttackGoal());
+//        this.goalSelector.addGoal(4, new FaeEntity.FaeChargeAttackGoal());
+        this.goalSelector.addGoal(4, new RangedAttackGoal(this, (double) 1.0F, 40, 20.0F));
         this.goalSelector.addGoal(8, new FaeEntity.FaeRandomMoveGoal());
         this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 3.0F, 1.0F));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, true));
@@ -120,6 +128,26 @@ public class FaeEntity extends Monster {
 
     public void setIsCharging(final boolean value) {
         this.setFaeFlag(1, value);
+    }
+
+    public void performRangedAttack(LivingEntity target, float power) {
+        // TODO: short telegraph before the attack where the fae is slowed
+
+        Vec3 direction = this.position().vectorTo(target.position()).add(0, (double)target.getEyeHeight() * (double)0.5F, 0);
+
+        for (int i = 0 ; i <= this.random.nextInt(DUST_MIN_PROJECTILE_COUNT, DUST_MAX_PROJECTILE_COUNT) ; ++i) {
+            Vec3 spread_dir = direction
+                    .xRot(DUST_SPREAD_FACTOR)
+                    .yRot(DUST_SPREAD_FACTOR)
+                    .zRot(DUST_SPREAD_FACTOR);
+
+//            FaeDustProjectileEntity entity = new FaeDustProjectileEntity(this.level(), this, direction.normalize());
+            FaeDustProjectileEntity entity = new FaeDustProjectileEntity(this.level(), this, direction.normalize());
+
+
+            entity.setOwner(this);
+            entity.setPos(this.position());
+        }
     }
 
     private class FaeMoveControl<T extends Mob> extends MoveControl<T> {
@@ -210,6 +238,59 @@ public class FaeEntity extends Monster {
             }
         }
     }
+
+    // ignore below; i didn't realized RangedAttackGoal could do what I was tryna do
+//    /**
+//     * This goal has the fae slow their movement for a short duration then shoot dust projectiles
+//     * in a random spread.
+//     */
+//    private class FaeDustAttackGoal extends Goal {
+//        public FaeDustAttackGoal() {
+//            //Objects.requireNonNull(FaeEntity.this); // i'm not sure why this is here in vanilla
+//            super();
+//            this.setFlags(EnumSet.of(Flag.MOVE));
+//        }
+//
+//        public boolean canUse() {
+//            LivingEntity target = FaeEntity.this.getTarget();
+//            if (target != null && target.isAlive() && !FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.random.nextInt(reducedTickDelay(7)) == 0) {
+//                return FaeEntity.this.distanceToSqr(target) > DUST_ATTACK_RANGE;
+//            } else {
+//                return false;
+//            }
+//        }
+//
+//        public boolean canContinueToUse() {
+//            return FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.isCharging() && FaeEntity.this.getTarget() != null && FaeEntity.this.getTarget().isAlive();
+//        }
+//
+//        public void start() {
+//            LivingEntity attackTarget = FaeEntity.this.getTarget();
+//            if (attackTarget != null) {
+//                Vec3 eyePosition = attackTarget.getEyePosition();
+//                FaeEntity.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, (double)1.0F);
+//            }
+//
+//            FaeEntity.this.setIsCharging(true);
+//            FaeEntity.this.playSound(SoundEvents.VEX_CHARGE);
+//        }
+//
+//        public void stop() {
+//            FaeEntity.this.setIsCharging(false);
+//        }
+//
+//        public boolean requiresUpdateEveryTick() {
+//            return true;
+//        }
+//
+//        public void tick() {
+//            LivingEntity attackTarget = FaeEntity.this.getTarget();
+//            if (attackTarget != null) {
+//                boolean hasLineOfSight = this..getSensing().hasLineOfSight(target);
+//            }
+//        }
+//
+//    }
 
     private class FaeRandomMoveGoal extends Goal {
         public FaeRandomMoveGoal() {
