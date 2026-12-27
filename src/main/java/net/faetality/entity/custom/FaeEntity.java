@@ -6,7 +6,11 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -15,24 +19,37 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
 import java.util.Objects;
+import java.util.UUID;
 
-public class FaeEntity extends Monster {
+public class FaeEntity extends Monster implements RangedAttackMob {
+    private static final double DUST_ATTACK_RANGE = 4.0F;
+    private static final int DUST_MIN_PROJECTILE_COUNT = 2;
+    private static final int DUST_MAX_PROJECTILE_COUNT = 5;
+    private static final float DUST_SPREAD_FACTOR = (float) (Math.PI * 0.5);
     private @Nullable BlockPos boundOrigin;
     protected static final EntityDataAccessor<Byte> DATA_FLAGS_ID;
     public final AnimationState idleAnimationState = new AnimationState();
     private int idleAnimationTimeout = 0;
+    private boolean hasStolenName = false;
+    private LivingEntity stolenNameFrom;
 
     public FaeEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -42,6 +59,7 @@ public class FaeEntity extends Monster {
     protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
         super.defineSynchedData(entityData);
         entityData.define(DATA_FLAGS_ID, (byte)0);
+
     }
 
     static {
@@ -65,6 +83,17 @@ public class FaeEntity extends Monster {
         if (this.level().isClientSide())
         {
             this.setupAnimationStates();
+            if (this.hasStolenName && this.stolenNameFrom != null)
+            {
+                if (stolenNameFrom.hasEffect(MobEffects.GLOWING))
+                {
+                    this.setCustomName(this.getName());
+                    this.setIsCharging(false);
+                    System.out.println("Target " + stolenNameFrom + " is clear of effects!");
+                    this.stolenNameFrom = null;
+                    this.hasStolenName = false;
+                }
+            }
         }
     }
 
@@ -72,6 +101,9 @@ public class FaeEntity extends Monster {
         super.registerGoals();
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(4, new FaeEntity.FaeChargeAttackGoal());
+        //Bumped RangedAttack to 5, the Charge Attack acts as a placeholder for name stealing rn which should be it's first goal.
+        //With checks, it should pass on Charging after it has a name, or player is not a valid target anymore (Has Effect, Has Iron Helmet, etc)
+        //this.goalSelector.addGoal(5, new RangedAttackGoal(this, 1.0F, 40, 20.0F));
         this.goalSelector.addGoal(8, new FaeEntity.FaeRandomMoveGoal());
         this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 3.0F, 1.0F));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, true));
@@ -98,13 +130,29 @@ public class FaeEntity extends Monster {
         return flyingPathNavigation;
     }
 
+    //Checks whether they can target a player or not. If this returns true, they can steal the name of a player.
+    //Since we want to spare Iron Helmets and Chainmail Helmets, along with the effected players, the ! makes sure it returns false when these are present which stops the name steal
+    public boolean isPlayerValidTarget()
+    {
+        LivingEntity target = FaeEntity.this.getTarget();
+        if (target != null && target.getItemBySlot(EquipmentSlot.HEAD).is(Items.CHAINMAIL_HELMET) || target != null && target.hasEffect(MobEffects.GLOWING))
+        {
+            return false;
+        }
+        else if (target != null)
+        {
+            return true;
+        }
+        return false;
+    }
+
     private boolean getFaeFlag(final int flag) {
-        int flags = (Byte)this.entityData.get(DATA_FLAGS_ID);
+        int flags = this.entityData.get(DATA_FLAGS_ID);
         return (flags & flag) != 0;
     }
 
     private void setFaeFlag(final int flag, final boolean value) {
-        int flags = (Byte)this.entityData.get(DATA_FLAGS_ID);
+        int flags = this.entityData.get(DATA_FLAGS_ID);
         if (value) {
             flags |= flag;
         } else {
@@ -122,6 +170,7 @@ public class FaeEntity extends Monster {
         this.setFaeFlag(1, value);
     }
 
+    //For some reason, the Fae really want to ascend to the Heavens. No idea why, they will keep rising.
     private class FaeMoveControl<T extends Mob> extends MoveControl<T> {
         public FaeMoveControl(final T fae) {
             Objects.requireNonNull(FaeEntity.this);
@@ -153,6 +202,31 @@ public class FaeEntity extends Monster {
         }
     }
 
+    public void performRangedAttack(LivingEntity target, float power) {
+        Vec3 direction = this.position().vectorTo(target.position()).add(0, (double)target.getEyeHeight() * (double)0.5F, 0);
+
+        for (int i = 0 ; i <= this.random.nextInt(DUST_MIN_PROJECTILE_COUNT, DUST_MAX_PROJECTILE_COUNT) ; ++i) {
+            Vec3 spread_dir = direction
+                    .xRot(DUST_SPREAD_FACTOR)
+                    .yRot(DUST_SPREAD_FACTOR)
+                    .zRot(DUST_SPREAD_FACTOR);
+
+//            FaeDustProjectileEntity entity = new FaeDustProjectileEntity(this.level(), this, direction.normalize());
+            FaeDustProjectileEntity entity = new FaeDustProjectileEntity(this.level(), this, direction.normalize());
+            entity.setOwner(this);
+            entity.setPos(this.position());
+            break;
+        }
+    }
+
+
+
+
+
+
+
+    //Spacing out because I need to find it quickly, I hate this goal
+    //This needs a rewrite but for now it gets the basic premise
     private class FaeChargeAttackGoal extends Goal {
         public FaeChargeAttackGoal() {
             Objects.requireNonNull(FaeEntity.this);
@@ -162,7 +236,7 @@ public class FaeEntity extends Monster {
 
         public boolean canUse() {
             LivingEntity target = FaeEntity.this.getTarget();
-            if (target != null && target.isAlive() && !FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.random.nextInt(reducedTickDelay(7)) == 0) {
+            if (target != null && target.isAlive() && !FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.random.nextInt(reducedTickDelay(7)) == 0 && isPlayerValidTarget()) {
                 return FaeEntity.this.distanceToSqr(target) > (double)4.0F;
             } else {
                 return false;
@@ -170,18 +244,18 @@ public class FaeEntity extends Monster {
         }
 
         public boolean canContinueToUse() {
-            return FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.isCharging() && FaeEntity.this.getTarget() != null && FaeEntity.this.getTarget().isAlive();
+            return FaeEntity.this.getMoveControl().hasWanted() && FaeEntity.this.isCharging()
+                    && FaeEntity.this.getTarget() != null && FaeEntity.this.getTarget().isAlive() && !FaeEntity.this.hasStolenName && FaeEntity.this.isPlayerValidTarget();
         }
 
         public void start() {
             LivingEntity attackTarget = FaeEntity.this.getTarget();
-            if (attackTarget != null) {
+            if (attackTarget != null && FaeEntity.this.isPlayerValidTarget()) {
                 Vec3 eyePosition = attackTarget.getEyePosition();
-                FaeEntity.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, (double)1.0F);
+                FaeEntity.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, 1.0F);
+                FaeEntity.this.setIsCharging(true);
+                FaeEntity.this.playSound(SoundEvents.VEX_CHARGE);
             }
-
-            FaeEntity.this.setIsCharging(true);
-            FaeEntity.this.playSound(SoundEvents.VEX_CHARGE);
         }
 
         public void stop() {
@@ -194,11 +268,14 @@ public class FaeEntity extends Monster {
 
         public void tick() {
             LivingEntity attackTarget = FaeEntity.this.getTarget();
-            if (attackTarget != null) {
+            if (attackTarget != null && canContinueToUse()) {
                 if (FaeEntity.this.getBoundingBox().intersects(attackTarget.getBoundingBox())) {
                     FaeEntity.this.doHurtTarget(getServerLevel(FaeEntity.this.level()), attackTarget);
                     FaeEntity.this.setCustomName(attackTarget.getName());
                     FaeEntity.this.setIsCharging(false);
+                    FaeEntity.this.hasStolenName = true;
+                    attackTarget.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200), FaeEntity.this);
+                    FaeEntity.this.stolenNameFrom = attackTarget;
                 } else {
                     double distance = FaeEntity.this.distanceToSqr(attackTarget);
                     if (distance < (double)9.0F) {
@@ -206,10 +283,19 @@ public class FaeEntity extends Monster {
                         FaeEntity.this.moveControl.setWantedPosition(eyePosition.x, eyePosition.y, eyePosition.z, (double)1.0F);
                     }
                 }
-
             }
         }
     }
+
+
+
+
+
+
+
+
+
+
 
     private class FaeRandomMoveGoal extends Goal {
         public FaeRandomMoveGoal() {
@@ -239,7 +325,6 @@ public class FaeEntity extends Monster {
                     if (FaeEntity.this.getTarget() == null) {
                         FaeEntity.this.getLookControl().setLookAt((double)testPos.getX() + (double)0.5F, (double)testPos.getY() + (double)0.5F, (double)testPos.getZ() + (double)0.5F, 180.0F, 20.0F);
                     }
-                    break;
                 }
             }
 

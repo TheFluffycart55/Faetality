@@ -2,6 +2,7 @@ package net.faetality.entity;
 
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.faetality.Faetality;
+import net.faetality.entity.custom.FaeDustProjectileEntity;
 import net.faetality.entity.custom.FaeEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,6 +20,12 @@ public class FaeEntities {
                     .sized(0.75f, 0.75f),
             FaeEntity.createFaeAttributes()
     );
+
+    public static final EntityType<FaeDustProjectileEntity> FAE_DUST_PROJECTILE = register(
+            FaeEntityTypeIDs.FAE_DUST_PROJECTILE,
+            EntityType.Builder.<FaeDustProjectileEntity>of(FaeDustProjectileEntity::new, MobCategory.MISC).noLootTable().sized(0.3125F, 0.3125F).clientTrackingRange(4).updateInterval(10)
+    );
+
 
     private static <T extends Entity> EntityType<T> register(ResourceKey<EntityType<?>> key, EntityType.Builder<T> builder) {
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
