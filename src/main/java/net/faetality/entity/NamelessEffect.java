@@ -42,11 +42,8 @@ public class NamelessEffect extends MobEffect {
     // obfuscate message if the sender has nameless
     private static void applyVictimChatMessageGarbling() {
         ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.STYLING_PHASE, (sender, message) -> {
-            if (! (message instanceof MutableComponent)) {
-                // i'm not sure if this is always MutableComponent so I'll check
-                Faetality.LOGGER.error("Message Component for message sent by {} was not MutableComponent", sender.getName());
-            } else if (sender != null && sender.getLivingEntity().hasEffect(NAMELESS)) {
-                return obfuscate((MutableComponent) message.copy())
+            if (sender != null && sender.getLivingEntity().hasEffect(NAMELESS)) {
+                return obfuscate(message.copy())
                         .withStyle(ChatFormatting.LIGHT_PURPLE);
             }
             return message;
