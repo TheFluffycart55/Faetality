@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -75,8 +76,9 @@ public class NamelessEffect extends MobEffect {
     private static void applyVictimChatMessageGarbling() {
         ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.STYLING_PHASE, (sender, message) -> {
             if (sender != null && sender.getLivingEntity().hasEffect(NAMELESS)) {
-//                return obfuscate(message.copy())
-                return faeTongue(message.copy(), sender.getUUID().getMostSignificantBits())
+                return obfuscate(message.copy())
+                // OR: random substitution cipher seeded with UUID using faeTongue()
+//                return faeTongue(message.copy(), sender.getUUID().getMostSignificantBits())
                         .withStyle(ChatFormatting.LIGHT_PURPLE);
             }
             return message;
@@ -86,9 +88,11 @@ public class NamelessEffect extends MobEffect {
     private static void applyVictimNameGarbling() {
         ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.STYLING_PHASE, (sender, message) -> {
             if (sender != null) {
-                Collection<ServerPlayer> allPlayers = PlayerLookup.all(sender.level().getServer());
                 String rawMsg = message.getString();
-                Set<ServerPlayer> mentionedNamelessPlayers = allPlayers.stream().filter(
+
+                // check if any players with Nameless were mentioned:
+                Set<ServerPlayer> mentionedNamelessPlayers = PlayerLookup.all(sender.level().getServer())
+                        .stream().filter(
                         p -> p.getLivingEntity().hasEffect(NAMELESS)
                                 && rawMsg.contains(p.getName().getString())
                                 // todo: there should be a way to exclude certain players such as operators; else the
@@ -102,6 +106,7 @@ public class NamelessEffect extends MobEffect {
 
 //                Faetality.LOGGER.info("Garbling stolen names for message \"{}\" by player {} ...", rawMsg, sender.getName());
 //                Faetality.LOGGER.info("Players found: {}", mentionedNamelessPlayers);
+
                 // now the fun part: afaik styles can only be applied to the entire component at once
                 // to have mixed styles, the only way i've found was to combine them like this:
                 //
@@ -140,7 +145,7 @@ public class NamelessEffect extends MobEffect {
                 int last = 0;
 //                Faetality.LOGGER.info("Matching...");
                 while (m.find()) {
-                    Faetality.LOGGER.info("Match: {} ({}:{})", rawMsg.substring(m.start(), m.end()), m.start(), m.end());
+//                    Faetality.LOGGER.info("Match: {} ({}:{})", rawMsg.substring(m.start(), m.end()), m.start(), m.end());
                     parts.add(Component.literal(rawMsg.substring(last, m.start())).withStyle(message.getStyle()));
 
                     // find group(s) that had a match
@@ -149,7 +154,7 @@ public class NamelessEffect extends MobEffect {
                     // solution: reconsider life choices tbh
                     for (int i = 1; i <= m.groupCount(); i++) {
                         if (m.start(i) > -1) {
-                            Faetality.LOGGER.info("Matched group {}", i);
+//                            Faetality.LOGGER.info("Matched group {}", i);
                             parts.add(nameComponents.get(i - 1).copy());
                         }
                     }
