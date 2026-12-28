@@ -12,9 +12,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import org.w3c.dom.Attr;
 
 import java.util.*;
 import java.util.regex.Matcher;
@@ -24,6 +30,9 @@ import java.util.stream.Stream;
 
 public class NamelessEffect extends MobEffect {
     public static final Holder<MobEffect> NAMELESS = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Faetality.id("nameless"), new NamelessEffect());
+    public double defaultNameTagDist;
+    public double defaultMaxHealth;
+    public double defaultScale;
 
     protected NamelessEffect() {
         super(MobEffectCategory.HARMFUL, 0xc81cdf);
@@ -34,6 +43,30 @@ public class NamelessEffect extends MobEffect {
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
         // In our case, we just make it return true so that it applies the effect every tick
         return true;
+    }
+
+    @Override
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity mob, int amplification) {
+        mob.getAttribute(Attributes.NAME_TAG_DISTANCE).setBaseValue(0f);
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10f);
+        mob.getAttribute(Attributes.SCALE).setBaseValue(0.5f);
+        return super.applyEffectTick(serverLevel, mob, amplification);
+    }
+
+    @Override
+    public void onEffectAdded(LivingEntity mob, int amplifier) {
+        defaultNameTagDist = mob.getAttribute(Attributes.NAME_TAG_DISTANCE).getBaseValue();
+        defaultMaxHealth = mob.getAttribute(Attributes.MAX_HEALTH).getBaseValue();
+        defaultScale = mob.getAttribute(Attributes.SCALE).getBaseValue();
+        super.onEffectAdded(mob, amplifier);
+    }
+
+    @Override
+    public void onEffectRemoved(MobEffectInstance effectInstance, LivingEntity entity) {
+        entity.getAttribute(Attributes.NAME_TAG_DISTANCE).setBaseValue(defaultNameTagDist);
+        entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(defaultMaxHealth);
+        entity.getAttribute(Attributes.SCALE).setBaseValue(defaultScale);
+        super.onEffectRemoved(effectInstance, entity);
     }
 
     // not working currently as the event's mixin is bugged and causes a client-server desync

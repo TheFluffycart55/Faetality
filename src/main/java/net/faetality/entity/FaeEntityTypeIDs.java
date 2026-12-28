@@ -7,7 +7,7 @@ import net.minecraft.world.entity.EntityType;
 
 public class FaeEntityTypeIDs {
     public static ResourceKey<EntityType<?>> FAE = create("fae");
-    public static ResourceKey<EntityType<?>> FAE_DUST_PROJECTILE = create("fae_dust_projectile");
+    public static ResourceKey<EntityType<?>> FAE_PROJECTILE = create("fae_projectile");
 
     private static ResourceKey<EntityType<?>> create(String name) {
         return ResourceKey.create(Registries.ENTITY_TYPE, Faetality.id(name));

@@ -1,43 +1,34 @@
 package net.faetality.entity.custom;
 
-import net.faetality.entity.FaeEntities;
+import net.faetality.Faetality;
+import net.faetality.entity.NamelessEffect;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
-import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
 import java.util.Objects;
-import java.util.UUID;
 
 public class FaeEntity extends Monster implements RangedAttackMob {
     private static final double DUST_ATTACK_RANGE = 4.0F;
@@ -85,15 +76,19 @@ public class FaeEntity extends Monster implements RangedAttackMob {
             this.setupAnimationStates();
             if (this.hasStolenName && this.stolenNameFrom != null)
             {
-                if (stolenNameFrom.hasEffect(MobEffects.GLOWING))
+                if (stolenNameFrom.hasEffect(NamelessEffect.NAMELESS))
                 {
                     this.setCustomName(this.getName());
                     this.setIsCharging(false);
-                    System.out.println("Target " + stolenNameFrom + " is clear of effects!");
                     this.stolenNameFrom = null;
                     this.hasStolenName = false;
                 }
             }
+        }
+        if (!this.isAlive() && this.stolenNameFrom != null)
+        {
+            this.stolenNameFrom.removeEffect(NamelessEffect.NAMELESS);
+            Faetality.LOGGER.info("Clear effect from " + this.stolenNameFrom);
         }
     }
 
@@ -130,12 +125,12 @@ public class FaeEntity extends Monster implements RangedAttackMob {
         return flyingPathNavigation;
     }
 
-    //Checks whether they can target a player or not. If this returns true, they can steal the name of a player.
-    //Since we want to spare Iron Helmets and Chainmail Helmets, along with the effected players, the ! makes sure it returns false when these are present which stops the name steal
+    //Checks for a valid target. Items.CHAINMAIL_HELMET will be replaced by FaeItemTags.REPELS_FAE when that is made.
+    //The tag will hold Iron/Chainmail helmets, along with Iron Swords. Eventually should push them back and drop aggro
     public boolean isPlayerValidTarget()
     {
         LivingEntity target = FaeEntity.this.getTarget();
-        if (target != null && target.getItemBySlot(EquipmentSlot.HEAD).is(Items.CHAINMAIL_HELMET) || target != null && target.hasEffect(MobEffects.GLOWING))
+        if (target != null && target.getItemBySlot(EquipmentSlot.HEAD).is(Items.CHAINMAIL_HELMET) || target != null && target.hasEffect(NamelessEffect.NAMELESS))
         {
             return false;
         }
@@ -171,6 +166,7 @@ public class FaeEntity extends Monster implements RangedAttackMob {
     }
 
     //For some reason, the Fae really want to ascend to the Heavens. No idea why, they will keep rising.
+    //Need to rewrite movement later on
     private class FaeMoveControl<T extends Mob> extends MoveControl<T> {
         public FaeMoveControl(final T fae) {
             Objects.requireNonNull(FaeEntity.this);
@@ -202,6 +198,7 @@ public class FaeEntity extends Monster implements RangedAttackMob {
         }
     }
 
+    //Removed for now as AI would stop after trying to swipe name once. This is just due to the entity not existing yet
     public void performRangedAttack(LivingEntity target, float power) {
         Vec3 direction = this.position().vectorTo(target.position()).add(0, (double)target.getEyeHeight() * (double)0.5F, 0);
 
@@ -212,7 +209,7 @@ public class FaeEntity extends Monster implements RangedAttackMob {
                     .zRot(DUST_SPREAD_FACTOR);
 
 //            FaeDustProjectileEntity entity = new FaeDustProjectileEntity(this.level(), this, direction.normalize());
-            FaeDustProjectileEntity entity = new FaeDustProjectileEntity(this.level(), this, direction.normalize());
+            FaeProjectileEntity entity = new FaeProjectileEntity(this.level(), this, direction.normalize());
             entity.setOwner(this);
             entity.setPos(this.position());
             break;
@@ -274,8 +271,9 @@ public class FaeEntity extends Monster implements RangedAttackMob {
                     FaeEntity.this.setCustomName(attackTarget.getName());
                     FaeEntity.this.setIsCharging(false);
                     FaeEntity.this.hasStolenName = true;
-                    attackTarget.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200), FaeEntity.this);
+                    attackTarget.addEffect(new MobEffectInstance(NamelessEffect.NAMELESS, 3600, 0, false, false), FaeEntity.this);
                     FaeEntity.this.stolenNameFrom = attackTarget;
+                    Faetality.LOGGER.info("Stolen name from " + FaeEntity.this.stolenNameFrom);
                 } else {
                     double distance = FaeEntity.this.distanceToSqr(attackTarget);
                     if (distance < (double)9.0F) {

@@ -12,22 +12,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
-public class FaeDustProjectileEntity extends AbstractHurtingProjectile {
-    private static final int DUST_MAX_LIFETIME = 10;
+public class FaeProjectileEntity extends AbstractHurtingProjectile {
+    private static final int DUST_MAX_LIFETIME = 1600;
     private static final double DUST_START_INERTIA = 1.0F;
 
-    private int lifetime = 0; // lifetime of the projectile in ticks
+    private int lifetime = 1600; // lifetime of the projectile in ticks
     private LivingEntity ownerTarget;
 
-    public FaeDustProjectileEntity(final EntityType<? extends FaeDustProjectileEntity> type, final Level level) {
+    public FaeProjectileEntity(final EntityType<? extends FaeProjectileEntity> type, final Level level) {
         super(type, level);
     }
 
-    protected FaeDustProjectileEntity(final Level level, final LivingEntity mob, final Vec3 direction) {
-        super(FaeEntities.FAE_DUST_PROJECTILE, mob, direction, level);
+    protected FaeProjectileEntity(final Level level, final LivingEntity mob, final Vec3 direction) {
+        super(FaeEntities.FAE_PROJECTILE, mob, direction, level);
     }
 
-    public FaeDustProjectileEntity(final LivingEntity target, final Level level, final LivingEntity mob, final Vec3 direction) {
+    public FaeProjectileEntity(final LivingEntity target, final Level level, final LivingEntity mob, final Vec3 direction) {
         this.ownerTarget = target;
         this(level, mob, direction);
     }
