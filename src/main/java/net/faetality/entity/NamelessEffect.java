@@ -15,9 +15,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
-import java.util.Collection;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -50,7 +50,7 @@ public class NamelessEffect extends MobEffect {
     }
 
     private static MutableComponent faeTongue(MutableComponent message, long cipherSeed) {
-        char[] raw_msg = message.getString().toLowerCase().toCharArray();
+        char[] rawMsg = message.getString().toLowerCase().toCharArray();
 
         Random rng = new Random(cipherSeed);
         int[] cipherOffsets = rng.ints(
@@ -59,15 +59,16 @@ public class NamelessEffect extends MobEffect {
                 (int) 'z')
                 .toArray();
 
-        for (int i = 0; i < raw_msg.length; i++) {
-            if ('a' <= raw_msg[i] && raw_msg[i] <= 'z' ) {
-                raw_msg[i] =
-                        (char) (cipherOffsets[raw_msg[i] - 'a']
+        for (int i = 0; i < rawMsg.length; i++) {
+            if ('a' <= rawMsg[i] && rawMsg[i] <= 'z' ) {
+                rawMsg[i] =
+                        (char) (cipherOffsets[rawMsg[i] - 'a']
                         - ((i & 1) == 0 ? 32 : 0)); // when idx is even, make uppercase
             }
         }
 
-        return Component.literal(new String(raw_msg));
+        // since we're passing through a literal conversion, original style should be reapplied to the component
+        return Component.literal(new String(rawMsg)).withStyle(message.getStyle());
     }
 
     // obfuscate message if the sender has nameless
@@ -82,16 +83,95 @@ public class NamelessEffect extends MobEffect {
         });
     }
 
-//    private static void applyVictimNameGarbling() {
-//        ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.STYLING_PHASE, (sender, message) -> {
-//
-//        });
-//    }
+    private static void applyVictimNameGarbling() {
+        ServerMessageDecoratorEvent.EVENT.register(ServerMessageDecoratorEvent.STYLING_PHASE, (sender, message) -> {
+            if (sender != null) {
+                Collection<ServerPlayer> allPlayers = PlayerLookup.all(sender.level().getServer());
+                String rawMsg = message.getString();
+                Set<ServerPlayer> mentionedNamelessPlayers = allPlayers.stream().filter(
+                        p -> p.getLivingEntity().hasEffect(NAMELESS)
+                                && rawMsg.contains(p.getName().getString())
+                                // todo: there should be a way to exclude certain players such as operators; else the
+                                //  effect could be used to obstruct server moderation
+                ).collect(Collectors.toSet());
 
+                // return early if no nameless players are found so we don't have to do all that buuUUuullshit
+                if (mentionedNamelessPlayers.isEmpty()) {
+                    return message;
+                }
 
+//                Faetality.LOGGER.info("Garbling stolen names for message \"{}\" by player {} ...", rawMsg, sender.getName());
+//                Faetality.LOGGER.info("Players found: {}", mentionedNamelessPlayers);
+                // now the fun part: afaik styles can only be applied to the entire component at once
+                // to have mixed styles, the only way i've found was to combine them like this:
+                //
+                //      return message.copy().append(Component.literal("----TESTING").withStyle(ChatFormatting.AQUA));
+                //
+                // so to obfuscate only the player's name, i seek through the raw msg string with a combined regex
+                // matcher to find instances of the target names, and split the string into multiple Components
+                // this is probably not the fastest way i could approach this :| but it should work hopefully
+
+                Set<String> names = mentionedNamelessPlayers.stream()
+                        .map(p -> p.getName().getString())
+                        .distinct()
+                        .collect(Collectors.toSet()); //ensure no duplicates in edge cases involving nicknames
+
+//                Faetality.LOGGER.info("Target names: {}", names);
+
+                List<MutableComponent> nameComponents = names.stream()
+                        .map(n -> Component.literal(n)
+                                        .withStyle(message.getStyle())
+                                        .withStyle(ChatFormatting.OBFUSCATED)
+                                        .withStyle(ChatFormatting.LIGHT_PURPLE)
+                                // todo: generalize stolen name style to a method
+                        ).toList();
+
+//                Faetality.LOGGER.info("Name Components: {}", nameComponents);
+
+                // rgx like "(bob)|(alice)|(fuckface)", we use group idx to distinguish
+                String rgx = "(" + String.join(")|(", names) + ")";
+
+//                Faetality.LOGGER.info("Regex: {}", rgx);
+
+                ArrayList<MutableComponent> parts = new ArrayList<>();
+
+                Pattern p = Pattern.compile(rgx.toString());
+                Matcher m = p.matcher(rawMsg);
+                int last = 0;
+//                Faetality.LOGGER.info("Matching...");
+                while (m.find()) {
+                    Faetality.LOGGER.info("Match: {} ({}:{})", rawMsg.substring(m.start(), m.end()), m.start(), m.end());
+                    parts.add(Component.literal(rawMsg.substring(last, m.start())).withStyle(message.getStyle()));
+
+                    // find group(s) that had a match
+                    // this will cause weirdness if a match steps over another name
+                    //   ex: `(Jon)|(Jonathan)`.match("Jonathan") -> group 1 (`Jon`)
+                    // solution: reconsider life choices tbh
+                    for (int i = 1; i <= m.groupCount(); i++) {
+                        if (m.start(i) > -1) {
+                            Faetality.LOGGER.info("Matched group {}", i);
+                            parts.add(nameComponents.get(i - 1).copy());
+                        }
+                    }
+                    last = m.end();
+//                    Faetality.LOGGER.info("Parts: {}", parts);
+                }
+                if (last < rawMsg.length()) {
+                    parts.add(Component.literal(rawMsg.substring(last)).withStyle(message.getStyle()));
+                }
+
+                // finally, combine the components into the message
+                Component ret = parts.stream().reduce(MutableComponent::append).orElse(null);
+//                Faetality.LOGGER.info("Final: {}", ret);
+                // if this fails somehow, just... frickin give up man
+                return ret != null ? ret : message;
+            }
+            return message;
+        });
+    }
 
     public static void initialize() {
         applyVictimChatMessageGarbling();
-//        applyVictimNameGarbling();
+        applyVictimNameGarbling();
     }
 }
