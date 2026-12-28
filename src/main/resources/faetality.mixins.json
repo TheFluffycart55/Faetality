@@ -3,7 +3,8 @@
 	"package": "net.faetality.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"PlayerMixin"
+		"PlayerMixin",
+		"LivingEntityMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

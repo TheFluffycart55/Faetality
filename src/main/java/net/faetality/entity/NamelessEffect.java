@@ -70,8 +70,19 @@ public class NamelessEffect extends MobEffect {
         ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effect, entity, ctx) -> {
             // later: allow overriding this logic (either to allow clearing nameless, or to allow effects to be cleared
             // even with nameless active)
-            return !ctx.isFromCommand() // ignore /effect clear
-                    && entity.hasEffect(NAMELESS); // removing effect fails if entity has nameless
+
+            Faetality.LOGGER.info("event triggered for effect {}", effect);
+
+            Faetality.LOGGER.info("activeEffects: {}", entity.getActiveEffects());
+
+            Faetality.LOGGER.info("comm:{}", ctx.isFromCommand());
+            Faetality.LOGGER.info("nameless:{}", entity.hasEffect(NAMELESS));
+
+            boolean ret = ctx.isFromCommand() || !entity.hasEffect(NAMELESS);
+
+            Faetality.LOGGER.info("return: {}", ret);
+
+            return ret;
         });
     }
 
@@ -207,5 +218,8 @@ public class NamelessEffect extends MobEffect {
     public static void initialize() {
         applyVictimChatMessageGarbling();
         applyVictimNameGarbling();
+        applyCleansePreventionThroughAPI();
+
+
     }
 }
