@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -19,6 +20,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.w3c.dom.Attr;
 
@@ -47,25 +49,19 @@ public class NamelessEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity mob, int amplification) {
-        mob.getAttribute(Attributes.NAME_TAG_DISTANCE).setBaseValue(0f);
-        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10f);
-        mob.getAttribute(Attributes.SCALE).setBaseValue(0.5f);
+        mob.getAttribute(Attributes.SCALE).addOrUpdateTransientModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_scale"), -0.45, AttributeModifier.Operation.ADD_VALUE));
+        mob.getAttribute(Attributes.MAX_HEALTH).addOrUpdateTransientModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_max_health"), -10, AttributeModifier.Operation.ADD_VALUE));
+        mob.getAttribute(Attributes.NAME_TAG_DISTANCE).addOrUpdateTransientModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_tag_distance"), -64, AttributeModifier.Operation.ADD_VALUE));
+        mob.getAttribute(Attributes.WAYPOINT_TRANSMIT_RANGE).addOrUpdateTransientModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_transmit_range"), -60000000, AttributeModifier.Operation.ADD_VALUE));
         return super.applyEffectTick(serverLevel, mob, amplification);
     }
 
     @Override
-    public void onEffectAdded(LivingEntity mob, int amplifier) {
-        defaultNameTagDist = mob.getAttribute(Attributes.NAME_TAG_DISTANCE).getBaseValue();
-        defaultMaxHealth = mob.getAttribute(Attributes.MAX_HEALTH).getBaseValue();
-        defaultScale = mob.getAttribute(Attributes.SCALE).getBaseValue();
-        super.onEffectAdded(mob, amplifier);
-    }
-
-    @Override
     public void onEffectRemoved(MobEffectInstance effectInstance, LivingEntity entity) {
-        entity.getAttribute(Attributes.NAME_TAG_DISTANCE).setBaseValue(defaultNameTagDist);
-        entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(defaultMaxHealth);
-        entity.getAttribute(Attributes.SCALE).setBaseValue(defaultScale);
+        entity.getAttribute(Attributes.SCALE).removeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_scale"));
+        entity.getAttribute(Attributes.MAX_HEALTH).removeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_max_health"));
+        entity.getAttribute(Attributes.NAME_TAG_DISTANCE).removeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_tag_distance"));
+        entity.getAttribute(Attributes.WAYPOINT_TRANSMIT_RANGE).removeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_transmit_range"));
         super.onEffectRemoved(effectInstance, entity);
     }
 
