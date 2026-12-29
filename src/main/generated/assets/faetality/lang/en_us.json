@@ -1,4 +1,10 @@
 {
+  "block.faetality.cursed_bush": "Cursed Bush",
+  "block.faetality.pixie_cap_mushroom_block": "Pixie Mushroom Block",
+  "effect.faetality.nameless": "Nameless",
+  "entity.faetality.fae": "Fae",
+  "entity.faetality.fae_projectile": "Fae Dust",
   "item.faetality.fae_bottle": "Fae Bottle",
+  "item.faetality.fae_spawn_egg": "Fae Spawn Egg",
   "item.faetality.pixie_dust": "Pixie Dust"
 }
