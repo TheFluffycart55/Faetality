@@ -1,5 +1,6 @@
 package net.faetality.entity.custom;
 
+import net.faetality.FaeHelper;
 import net.faetality.Faetality;
 import net.faetality.entity.NamelessEffect;
 import net.minecraft.core.BlockPos;
@@ -87,7 +88,8 @@ public class FaeEntity extends Monster implements RangedAttackMob {
         }
         if (!this.isAlive() && this.stolenNameFrom != null)
         {
-            this.stolenNameFrom.removeEffect(NamelessEffect.NAMELESS);
+//            this.stolenNameFrom.removeEffect(NamelessEffect.NAMELESS);
+            FaeHelper.forceRemoveEffect(this.stolenNameFrom, NamelessEffect.NAMELESS);
             Faetality.LOGGER.info("Clear effect from " + this.stolenNameFrom);
         }
     }

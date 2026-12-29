@@ -1,5 +1,8 @@
 package net.faetality.entity;
 
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.attachment.v1.GlobalAttachments;
 import net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageDecoratorEvent;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -28,6 +31,9 @@ public class NamelessEffect extends MobEffect {
     public static final double DEFAULT_NAMELESS_NAME_TAG_DISTANCE = -1.0;
     public static final double DEFAULT_NAMELESS_WAYPOINT_TRANSIT_RANGE = -1.0;
 
+    public static final AttachmentType<Boolean> NAMELESS_PREVENT_CLEANSE_OVERRIDE = AttachmentRegistry.create(
+            Faetality.id("nameless_prevent_cleanse_override")
+    );
 
     public static final Holder<MobEffect> NAMELESS = Registry.registerForHolder(
             BuiltInRegistries.MOB_EFFECT,
@@ -69,14 +75,24 @@ public class NamelessEffect extends MobEffect {
         super.onEffectRemoved(effectInstance, entity);
     }*/
 
-    // not working currently as the event's mixin is bugged and causes a client-server desync
+    /**
+     * Forbids an effect from being removed if the entity has Nameless.
+     * If the context is a command (/effect clear) or the entity has
+     * NAMELESS_PREVENT_CLEANSE_OVERRIDE attached, this is ignored.
+     * Use FaeHelper.forceRemoveEffect/forceRemoveAllEffects if you need
+     * to remove Nameless itself or ignore this effect for your own
+     * mod's use case. Please try to avoid setting the attachment yourself:
+     * the attachment should only be set for the duration of one call.
+     * If you do need to set it manually, note the value does not matter,
+     * we only check for the attachment's presence.
+     */
     private static void applyCleansePrevention() {
         ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effect, entity, ctx) -> {
             // later: allow overriding this logic (either to allow clearing nameless,
             // or to allow effects to be cleared even with nameless active)
 
             Faetality.LOGGER.info("Event ALLOW_EARLY_REMOVE triggered for effect {}", effect);
-            return ctx.isFromCommand() || !entity.hasEffect(NAMELESS);
+            return ctx.isFromCommand() || !(entity.hasEffect(NAMELESS) && !entity.hasAttached(NAMELESS_PREVENT_CLEANSE_OVERRIDE));
         });
     }
 
