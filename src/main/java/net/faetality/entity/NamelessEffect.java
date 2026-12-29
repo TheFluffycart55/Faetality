@@ -9,32 +9,35 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import org.w3c.dom.Attr;
 
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class NamelessEffect extends MobEffect {
-    public static final Holder<MobEffect> NAMELESS = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Faetality.id("nameless"), new NamelessEffect());
-    public double defaultNameTagDist;
-    public double defaultMaxHealth;
-    public double defaultScale;
+    public static final double DEFAULT_NAMELESS_SCALE = -0.5;
+    public static final double DEFAULT_NAMELESS_MAX_HEALTH = -0.5;
+    public static final double DEFAULT_NAMELESS_NAME_TAG_DISTANCE = -1.0;
+    public static final double DEFAULT_NAMELESS_WAYPOINT_TRANSIT_RANGE = -1.0;
+
+
+    public static final Holder<MobEffect> NAMELESS = Registry.registerForHolder(
+            BuiltInRegistries.MOB_EFFECT,
+            Faetality.id("nameless"),
+            new NamelessEffect() // associate attribute modifiers to the effect directly
+                    .addAttributeModifier(Attributes.SCALE, Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_scale"), DEFAULT_NAMELESS_SCALE, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) // changed so scale never goes below 0
+                    .addAttributeModifier(Attributes.MAX_HEALTH, Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_max_health"), DEFAULT_NAMELESS_MAX_HEALTH, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) // changed so scale never goes below 0
+                    .addAttributeModifier(Attributes.NAME_TAG_DISTANCE, Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_name_tag_distance"), DEFAULT_NAMELESS_NAME_TAG_DISTANCE, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) // should always set it to 0
+                    .addAttributeModifier(Attributes.WAYPOINT_TRANSMIT_RANGE, Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_waypoint_transit_range"), DEFAULT_NAMELESS_WAYPOINT_TRANSIT_RANGE, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) // should always set it to 0
+    );
 
     protected NamelessEffect() {
         super(MobEffectCategory.HARMFUL, 0xc81cdf);
@@ -47,7 +50,8 @@ public class NamelessEffect extends MobEffect {
         return true;
     }
 
-    @Override
+    // Old code for applying attributes;
+    /*@Override
     public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity mob, int amplification) {
         mob.getAttribute(Attributes.SCALE).addOrUpdateTransientModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_scale"), -0.45, AttributeModifier.Operation.ADD_VALUE));
         mob.getAttribute(Attributes.MAX_HEALTH).addOrUpdateTransientModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_max_health"), -10, AttributeModifier.Operation.ADD_VALUE));
@@ -63,26 +67,16 @@ public class NamelessEffect extends MobEffect {
         entity.getAttribute(Attributes.NAME_TAG_DISTANCE).removeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_tag_distance"));
         entity.getAttribute(Attributes.WAYPOINT_TRANSMIT_RANGE).removeModifier(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "nameless_transmit_range"));
         super.onEffectRemoved(effectInstance, entity);
-    }
+    }*/
 
     // not working currently as the event's mixin is bugged and causes a client-server desync
-    private static void applyCleansePreventionThroughAPI() {
+    private static void applyCleansePrevention() {
         ServerMobEffectEvents.ALLOW_EARLY_REMOVE.register((effect, entity, ctx) -> {
-            // later: allow overriding this logic (either to allow clearing nameless, or to allow effects to be cleared
-            // even with nameless active)
+            // later: allow overriding this logic (either to allow clearing nameless,
+            // or to allow effects to be cleared even with nameless active)
 
-            Faetality.LOGGER.info("event triggered for effect {}", effect);
-
-            Faetality.LOGGER.info("activeEffects: {}", entity.getActiveEffects());
-
-            Faetality.LOGGER.info("comm:{}", ctx.isFromCommand());
-            Faetality.LOGGER.info("nameless:{}", entity.hasEffect(NAMELESS));
-
-            boolean ret = ctx.isFromCommand() || !entity.hasEffect(NAMELESS);
-
-            Faetality.LOGGER.info("return: {}", ret);
-
-            return ret;
+            Faetality.LOGGER.info("Event ALLOW_EARLY_REMOVE triggered for effect {}", effect);
+            return ctx.isFromCommand() || !entity.hasEffect(NAMELESS);
         });
     }
 
@@ -93,6 +87,7 @@ public class NamelessEffect extends MobEffect {
     private static MutableComponent faeTongue(MutableComponent message, long cipherSeed) {
         char[] rawMsg = message.getString().toLowerCase().toCharArray();
 
+        // generate sub cipher based on seed
         Random rng = new Random(cipherSeed);
         int[] cipherOffsets = rng.ints(
                 (long) ('z' - 'a'),
@@ -101,7 +96,7 @@ public class NamelessEffect extends MobEffect {
                 .toArray();
 
         for (int i = 0; i < rawMsg.length; i++) {
-            if ('a' <= rawMsg[i] && rawMsg[i] <= 'z' ) {
+            if ('a' <= rawMsg[i] && rawMsg[i] <= 'z' ) { // is letter
                 rawMsg[i] =
                         (char) (cipherOffsets[rawMsg[i] - 'a']
                         - ((i & 1) == 0 ? 32 : 0)); // when idx is even, make uppercase
@@ -218,8 +213,6 @@ public class NamelessEffect extends MobEffect {
     public static void initialize() {
         applyVictimChatMessageGarbling();
         applyVictimNameGarbling();
-        applyCleansePreventionThroughAPI();
-
-
+        applyCleansePrevention();
     }
 }
