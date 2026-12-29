@@ -5,7 +5,7 @@ import net.minecraft.core.HolderLookup;
 
 import java.util.concurrent.CompletableFuture;
 
-public class FaeFrenchCALangProvider extends FaeFrenchLangProvider {
+public class FaeFrenchCALangProvider extends FaeFrenchBaseLangProvider {
     public FaeFrenchCALangProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "fr_ca", registryLookup);
     }
