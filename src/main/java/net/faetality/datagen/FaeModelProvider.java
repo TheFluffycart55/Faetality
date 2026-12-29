@@ -30,6 +30,6 @@ public class FaeModelProvider extends FabricModelProvider {
 
     @Override
     public String getName() {
-        return "ExampleModModelProvider";
+        return "FaeModelProvider";
     }
 }
