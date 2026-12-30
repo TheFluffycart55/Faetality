@@ -17,12 +17,15 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -97,13 +100,17 @@ public class FaeEntity extends Monster implements RangedAttackMob {
     public void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(4, new FaeEntity.FaeChargeAttackGoal());
+//        this.goalSelector.addGoal(4, new FaeEntity.FaeChargeAttackGoal());
         //Bumped RangedAttack to 5, the Charge Attack acts as a placeholder for name stealing rn which should be it's first goal.
         //With checks, it should pass on Charging after it has a name, or player is not a valid target anymore (Has Effect, Has Iron Helmet, etc)
-        //this.goalSelector.addGoal(5, new RangedAttackGoal(this, 1.0F, 40, 20.0F));
+
+        // we need the fae to move during ranged attack
+        RangedAttackGoal rangedAttackGoal = new RangedAttackGoal(this, 1.0F, 80, 20.0F);
+        rangedAttackGoal.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.JUMP, Goal.Flag.LOOK));
+        this.goalSelector.addGoal(4, rangedAttackGoal);
         this.goalSelector.addGoal(8, new FaeEntity.FaeRandomMoveGoal());
         this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 3.0F, 1.0F));
-        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal(this, Player.class, true));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     public static AttributeSupplier.Builder createFaeAttributes() {
@@ -132,7 +139,7 @@ public class FaeEntity extends Monster implements RangedAttackMob {
     public boolean isPlayerValidTarget()
     {
         LivingEntity target = FaeEntity.this.getTarget();
-        if (target != null && target.getItemBySlot(EquipmentSlot.HEAD).is(Items.CHAINMAIL_HELMET) || target != null && target.hasEffect(NamelessEffect.NAMELESS))
+        if (target != null && target.getItemBySlot(EquipmentSlot.HEAD).is(Items.CHAINMAIL_HELMET)/* || target != null && target.hasEffect(NamelessEffect.NAMELESS)*/)
         {
             return false;
         }
@@ -202,23 +209,33 @@ public class FaeEntity extends Monster implements RangedAttackMob {
 
     //Removed for now as AI would stop after trying to swipe name once. This is just due to the entity not existing yet
     public void performRangedAttack(LivingEntity target, float power) {
+        Faetality.LOGGER.info("ranged attack");
         Vec3 direction = this.position().vectorTo(target.position()).add(0, (double)target.getEyeHeight() * (double)0.5F, 0);
 
-        for (int i = 0 ; i <= this.random.nextInt(DUST_MIN_PROJECTILE_COUNT, DUST_MAX_PROJECTILE_COUNT) ; ++i) {
+        int projCount = this.random.nextInt(DUST_MIN_PROJECTILE_COUNT, DUST_MAX_PROJECTILE_COUNT);
+        Faetality.LOGGER.info("projcount: {}", projCount);
+
+        for (int i = 0 ; i <= projCount ; i++) {
             Vec3 spread_dir = direction
                     .xRot(DUST_SPREAD_FACTOR)
                     .yRot(DUST_SPREAD_FACTOR)
                     .zRot(DUST_SPREAD_FACTOR);
 
-//            FaeDustProjectileEntity entity = new FaeDustProjectileEntity(this.level(), this, direction.normalize());
-            FaeProjectileEntity entity = new FaeProjectileEntity(this.level(), this, direction.normalize());
+
+//            FaeProjectileEntity entity = new FaeProjectileEntity(this.level(), this, direction.normalize());
+            WitherSkull entity = new WitherSkull(this.level(), this, direction.normalize());
+
             entity.setOwner(this);
             entity.setPos(this.position());
-            break;
+            this.level().addFreshEntity(entity);
         }
     }
 
-
+//    private class FaeRangedAttackGoal extends Goal {
+//        public FaeRangedAttackGoal() {
+//
+//        }
+//    }
 
 
 
@@ -299,8 +316,6 @@ public class FaeEntity extends Monster implements RangedAttackMob {
 
     private class FaeRandomMoveGoal extends Goal {
         public FaeRandomMoveGoal() {
-            Objects.requireNonNull(FaeEntity.this);
-            super();
             this.setFlags(EnumSet.of(Flag.MOVE));
         }
 

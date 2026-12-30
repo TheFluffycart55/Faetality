@@ -1,5 +1,6 @@
 package net.faetality.entity.custom;
 
+import net.faetality.Faetality;
 import net.faetality.entity.FaeEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -13,10 +14,10 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class FaeProjectileEntity extends AbstractHurtingProjectile {
-    private static final int DUST_MAX_LIFETIME = 1600;
+    private static final int DUST_MAX_LIFETIME = 20;
     private static final double DUST_START_INERTIA = 1.0F;
 
-    private int lifetime = 1600; // lifetime of the projectile in ticks
+    private int lifetime = 0; // lifetime of the projectile in ticks
     private LivingEntity ownerTarget;
 
     public FaeProjectileEntity(final EntityType<? extends FaeProjectileEntity> type, final Level level) {
@@ -42,6 +43,7 @@ public class FaeProjectileEntity extends AbstractHurtingProjectile {
     public void tick() {
         // kill if too old
         if (lifetime > DUST_MAX_LIFETIME) {
+            Faetality.LOGGER.info("proj died");
             this.discard();
         }
 
