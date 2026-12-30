@@ -75,3 +75,12 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+
+loom {
+	runs {
+		named("client") {
+			systemProperties.put("MC_DEBUG_ENABLED", "true")
+			systemProperties.put("MC_DEBUG_GOAL_SELECTOR", "true")
+		}
+	}
+}
