@@ -1,0 +1,15 @@
+package net.faetality.mixin.client;
+
+import net.minecraft.client.gui.Font;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+
+@Mixin(Font.DisplayMode.class)
+public enum FontDisplayModeMixin {
+    FAETALITY_NORMAL_BACK,
+    FAETALITY_SEE_THROUGH_BACK;
+
+    @Shadow
+    FontDisplayModeMixin() {
+    }
+}

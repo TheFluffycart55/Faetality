@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel> {
-    public static final RenderStateDataKey<Unit> MIRROR = RenderStateDataKey.create(() -> "faetality_mirror_name");
+    public static final ScopedValue<Boolean> MIRROR = ScopedValue.newInstance();
     private static final Identifier FAE_PASSIVE = Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "textures/entity/fae/fae.png");
     private static final Identifier FAE_ACTIVE = Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "textures/entity/fae/fae_angered.png");
 
@@ -56,28 +56,23 @@ public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel
     protected void submitNameDisplay(FaeRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         Quaternionf originalRot = camera.orientation;
         Vec3 originalAnchor = state.nameTagAttachment;
-        poseStack.pushPose();
 
         Vec3 facing = Vec3.directionFromRotation(0, state.bodyRot);
         state.nameTagAttachment = facing.scale(0.2).subtract(0, state.boundingBoxHeight * 0.45, 0);
         Vec3 namePosition = state.nameTagAttachment.add(state.x, state.y, state.z);
         Vec3 view = camera.pos.subtract(namePosition);
-        if (view.dot(facing) > 0) {
+        boolean forward = view.dot(facing) > 0;
+
+        if (forward) {
             camera.orientation = Axis.YP.rotationDegrees(-state.bodyRot);
-            Minecraft.getInstance().player.sendOverlayMessage(Component.literal("Direct"));
         } else {
-            Quaternionf q = Axis.YP.rotationDegrees(-state.bodyRot+180);
-            camera.orientation = q;
-            Minecraft.getInstance().player.sendOverlayMessage(Component.literal("Mirror"));
-            camera.setData(MIRROR, Unit.INSTANCE);
-        }
-        super.submitNameDisplay(state, poseStack, submitNodeCollector, camera);
-
-        if (camera.getData(MIRROR) != null) {
-            camera.setData(MIRROR, null);
+            camera.orientation = Axis.YP.rotationDegrees(-state.bodyRot + 180);
         }
 
-        poseStack.popPose();
+        ScopedValue.where(MIRROR, forward).run(
+                () -> super.submitNameDisplay(state, poseStack, submitNodeCollector, camera)
+        );
+
         state.nameTagAttachment = originalAnchor;
         camera.orientation = originalRot;
     }
