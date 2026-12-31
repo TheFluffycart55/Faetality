@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 @Mixin(TextFeatureRenderer.class)
 public class TextFeatureRendererMixin {
     @WrapOperation(method = "renderText", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$GlyphRenderer;displayMode:Lnet/minecraft/client/gui/Font$DisplayMode;", opcode = Opcodes.PUTFIELD))
-    private static void changeTo(@Coerce Font.GlyphVisitor instance, Font.DisplayMode value, Operation<Void> original) {
+    private static void maintainSpecialMode(@Coerce Font.GlyphVisitor instance, Font.DisplayMode value, Operation<Void> original) {
         Font.DisplayMode current = ((GlyphRendererAccessor) instance).faetality$getDisplayMode();
         if (current == Font.DisplayMode.FAETALITY_NORMAL_BACK || current == Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK || current == Font.DisplayMode.FAETALITY_POLYGON_OFFSET_BACK) {
             if (value == Font.DisplayMode.NORMAL) {
@@ -37,7 +37,7 @@ public class TextFeatureRendererMixin {
         private Font.DisplayMode displayMode;
 
         @WrapMethod(method = "acceptRenderable")
-        private void revertIfSkippedMostCases(TextRenderable renderable, Operation<Void> original) {
+        private void attemptMirroring(TextRenderable renderable, Operation<Void> original) {
             if (this.displayMode == Font.DisplayMode.FAETALITY_NORMAL_BACK) {
                 try {
                     this.displayMode = Font.DisplayMode.NORMAL;
@@ -52,9 +52,9 @@ public class TextFeatureRendererMixin {
                 } finally {
                     this.displayMode = Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK;
                 }
-            } else if (this.displayMode == Font.DisplayMode.POLYGON_OFFSET) {
+            } else if (this.displayMode == Font.DisplayMode.FAETALITY_POLYGON_OFFSET_BACK) {
                 try {
-                    this.displayMode = Font.DisplayMode.SEE_THROUGH;
+                    this.displayMode = Font.DisplayMode.POLYGON_OFFSET;
                     ScopedValue.where(FaeRenderer.MIRROR, true).run(() -> original.call(renderable));
                 } finally {
                     this.displayMode = Font.DisplayMode.FAETALITY_POLYGON_OFFSET_BACK;
