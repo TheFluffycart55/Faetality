@@ -65,7 +65,7 @@ public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel
 
         camera.orientation = Axis.YP.rotationDegrees(-state.bodyRot);
 
-        ScopedValue.where(MIRROR, forward).run(
+        ScopedValue.where(MIRROR, !forward).run( // mirror is true when back
                 () -> super.submitNameDisplay(state, poseStack, submitNodeCollector, camera)
         );
 

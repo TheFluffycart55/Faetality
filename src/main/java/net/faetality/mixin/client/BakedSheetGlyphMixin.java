@@ -2,9 +2,7 @@ package net.faetality.mixin.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.faetality.entity.client.FaeRenderer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
-import net.minecraft.network.chat.Component;
 import org.joml.Matrix4fc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -78,7 +76,6 @@ public abstract class BakedSheetGlyphMixin {
             return;
         }
         ci.cancel();
-        Minecraft.getInstance().player.sendOverlayMessage(Component.literal("Mirror"));
         float x0 = x + this.left;
         float x1 = x + this.right;
         float y0 = y + this.up;
