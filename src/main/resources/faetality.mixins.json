@@ -17,6 +17,7 @@
     "client.FontDisplayModeMixin",
     "client.GlyphRendererAccessor",
     "client.SubmitNodeCollectionMixin",
-    "client.TextFeatureRendererMixin"
+    "client.TextFeatureRendererMixin",
+    "client.TextFeatureRendererMixin$GlyphRendererMixin"
   ]
 }
