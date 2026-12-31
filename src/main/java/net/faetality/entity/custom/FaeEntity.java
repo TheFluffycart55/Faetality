@@ -23,6 +23,7 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
@@ -75,6 +76,7 @@ public class FaeEntity extends Monster implements RangedAttackMob {
     public void tick() {
         super.tick();
         this.setNoGravity(true);
+
         if (this.level().isClientSide())
         {
             this.setupAnimationStates();
@@ -105,9 +107,10 @@ public class FaeEntity extends Monster implements RangedAttackMob {
         //With checks, it should pass on Charging after it has a name, or player is not a valid target anymore (Has Effect, Has Iron Helmet, etc)
 
         // we need the fae to move during ranged attack
-        RangedAttackGoal rangedAttackGoal = new RangedAttackGoal(this, 1.0F, 80, 20.0F);
-        rangedAttackGoal.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.JUMP, Goal.Flag.LOOK));
-        this.goalSelector.addGoal(4, rangedAttackGoal);
+//        RangedAttackGoal rangedAttackGoal = new RangedAttackGoal(this, 1.0F, 80, 20.0F);
+//        rangedAttackGoal.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.JUMP, Goal.Flag.LOOK));
+//        this.goalSelector.addGoal(4, rangedAttackGoal);
+        this.goalSelector.addGoal(4, new FaeEntity.FaeShootDustGoal(this, 1.0F, 7 * 20, 20.0F, 5.0F));
         this.goalSelector.addGoal(8, new FaeEntity.FaeRandomMoveGoal());
         this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 3.0F, 1.0F));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -178,12 +181,79 @@ public class FaeEntity extends Monster implements RangedAttackMob {
     //Need to rewrite movement later on
     private class FaeMoveControl<T extends Mob> extends MoveControl<T> {
         public FaeMoveControl(final T fae) {
-            Objects.requireNonNull(FaeEntity.this);
+//            Objects.requireNonNull(FaeEntity.this);
             super(fae);
         }
 
         public void tick() {
-            if (this.operation == Operation.MOVE_TO) {
+            switch (this.operation) {
+                case Operation.MOVE_TO:
+                    // this is copy pasted from vex.
+
+                    Vec3 delta = new Vec3(this.wantedX - this.mob.getX(), this.wantedY - this.mob.getY(), this.wantedZ - this.mob.getZ());
+                    double deltaLength = delta.length();
+
+                    if (deltaLength < this.mob.getBoundingBox().getSize()) { // if at move target...
+                        this.operation = MoveControl.Operation.WAIT; // wait
+                        this.mob.setDeltaMovement(this.mob.getDeltaMovement().scale(0.5));
+                    } else { // still moving
+                        this.mob.addDeltaMovement(delta.scale(this.speedModifier * 0.05 / deltaLength));
+                        if (this.mob.getTarget() == null) {
+                            Vec3 movement = this.mob.getDeltaMovement();
+                            this.mob.setYRot(-((float)Mth.atan2(movement.x, movement.z)) * (180.0F / (float)Math.PI));
+                            this.mob.yBodyRot = this.mob.getYRot();
+                        } else {
+                            double tx = this.mob.getTarget().getX() - this.mob.getX();
+                            double tz = this.mob.getTarget().getZ() - this.mob.getZ();
+                            this.mob.setYRot(-((float)Mth.atan2(tx, tz)) * (180.0F / (float)Math.PI));
+                            this.mob.yBodyRot = this.mob.getYRot();
+                        }
+                    }
+
+                    break;
+                case Operation.STRAFE:
+                    // when strafing, the fae will orbit by strafeRight degrees around its
+                    // wanted position
+                    // (expectation: wanted pos should be the target's. i'm choosing to avoid
+                    // referring to the target here because that seems counter to the archi's
+                    // intent)
+
+                    // get dir to wanted
+                    Vec3 dir = (new Vec3(this.wantedX - this.mob.getX(), this.wantedY - this.mob.getY(), this.wantedZ - this.mob.getZ())).normalize();
+
+                    // this is how much the fae will move towards the target
+                    Vec3 forwardVec = dir.scale(strafeForwards);
+
+                    // from strafeRight, the angle to move by in rads
+                    // alternatively, scale with movespeed...?
+                    double angle = Math.toRadians(strafeRight);
+
+                    // rotate our position by strafeRight
+                    // C\ =\ \left(\cos\left(t\cdot\pi\right)\cdot\left(B.x-A.x\right)-\sin\left(t\cdot\pi\right)\cdot\left(B.y-A.y\right)+A.x,\ \sin\left(t\cdot\pi\right)\cdot\left(B.x-A.x\right)+\cos\left(t\cdot\pi\right)\cdot\left(B.y-A.y\right)\ +A.y\right)
+                    Vec3 orbitVec = new Vec3(
+                            Math.cos(angle) * (this.mob.getX() - this.wantedX)
+                            - Math.sin(angle) * (this.mob.getZ() - this.wantedZ)
+                            + wantedX,
+                            wantedY,
+                            Math.sin(angle) * (this.mob.getX() - this.wantedX)
+                                    + Math.cos(angle) * (this.mob.getZ() - this.wantedZ)
+                                    + wantedX
+                    );
+
+                    Vec3 movement = orbitVec.add(forwardVec);
+
+                    setDeltaMovement(movement);
+                    break;
+                case Operation.WAIT:
+                    // shouldn't be reached
+                    break;
+                case Operation.JUMPING:
+                    // shouldn't be reached
+                    break;
+            }
+
+
+            /*if (this.operation == Operation.MOVE_TO) {
                 Vec3 delta = new Vec3(this.wantedX - FaeEntity.this.getX(), this.wantedY - FaeEntity.this.getY(), this.wantedZ - FaeEntity.this.getZ());
                 double deltaLength = delta.length();
                 if (deltaLength < FaeEntity.this.getBoundingBox().getSize()) {
@@ -202,9 +272,73 @@ public class FaeEntity extends Monster implements RangedAttackMob {
                         FaeEntity.this.yBodyRot = FaeEntity.this.getYRot();
                     }
                 }
+            }*/
+        }
+    }
 
+    private class FaeShootDustGoal extends Goal {
+        private final FaeEntity fae;
+        public final double speedModifier;
+        public final float aggroRange;
+        public int attackInterval;
+        public float shootRange;
+
+        public FaeShootDustGoal(final FaeEntity fae, final double speedModifier, final int attackInterval, final float aggroRange, final float shootRange) {
+            this.fae = fae;
+            this.speedModifier = speedModifier;
+            this.attackInterval = attackInterval;
+            this.aggroRange = aggroRange;
+            this.shootRange = shootRange;
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.fae.getTarget() != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            this.attackInterval = 0;
+        }
+
+//        @Override
+//        public void stop() {
+//
+//        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = this.fae.getTarget();
+            if (target != null) {
+                double distance = distanceToSqr(target);
+                Vec3 tpos = target.getEyePosition();
+
+                if (distance < shootRange) {
+                    //strafe & shoot
+                    moveControl.setWantedPosition(
+                            tpos.x,
+                            tpos.y,
+                            tpos.z,
+                            getAttributeValue(Attributes.FLYING_SPEED)
+                    );
+                    moveControl.strafe(aggroRange, (float) (getAttributeValue(Attributes.FLYING_SPEED) * speedModifier));
+                } else if (distance < aggroRange){
+                    //moveto
+                    moveControl.setWantedPosition(
+                            tpos.x,
+                            tpos.y,
+                            tpos.z,
+                            getAttributeValue(Attributes.FLYING_SPEED)
+                    );
+                }
             }
         }
+
     }
 
     //Removed for now as AI would stop after trying to swipe name once. This is just due to the entity not existing yet
@@ -230,12 +364,6 @@ public class FaeEntity extends Monster implements RangedAttackMob {
             this.level().addFreshEntity(entity);
         }
     }
-
-//    private class FaeRangedAttackGoal extends Goal {
-//        public FaeRangedAttackGoal() {
-//
-//        }
-//    }
 
 
 
@@ -345,4 +473,7 @@ public class FaeEntity extends Monster implements RangedAttackMob {
 
         }
     }
+
+
 }
+
