@@ -50,8 +50,10 @@ public class TextFeatureRendererMixin {
                     this.displayMode = Font.DisplayMode.SEE_THROUGH;
                     ScopedValue.where(FaeRenderer.MIRROR, true).run(() -> original.call(renderable));
                 } finally {
-                    this.displayMode = Font.DisplayMode.FAETALITY_NORMAL_BACK;
+                    this.displayMode = Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK;
                 }
+            } else {
+                original.call(renderable);
             }
         }
     }
