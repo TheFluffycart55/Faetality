@@ -4,6 +4,9 @@ import net.minecraft.client.gui.Font;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/**
+ * @author SkyNotTheLimit
+ */
 @Mixin(Font.DisplayMode.class)
 public enum FontDisplayModeMixin {
     FAETALITY_NORMAL_BACK,

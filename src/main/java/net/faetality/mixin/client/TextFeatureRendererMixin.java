@@ -13,6 +13,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 
+/**
+ * @author SkyNotTheLimit
+ */
 @Mixin(TextFeatureRenderer.class)
 public class TextFeatureRendererMixin {
     @WrapOperation(method = "renderText", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$GlyphRenderer;displayMode:Lnet/minecraft/client/gui/Font$DisplayMode;", opcode = Opcodes.PUTFIELD))

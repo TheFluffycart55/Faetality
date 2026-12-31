@@ -49,6 +49,9 @@ public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel
         return entity.hasCustomName() || super.shouldShowName(entity, distanceToCameraSq);
     }
 
+    /**
+     * @author SkyNotTheLimit
+     */
     @Override
     protected void submitNameDisplay(FaeRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         Quaternionf originalRot = camera.orientation;
