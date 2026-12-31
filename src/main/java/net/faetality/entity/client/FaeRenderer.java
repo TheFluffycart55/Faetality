@@ -63,11 +63,7 @@ public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel
         Vec3 view = camera.pos.subtract(namePosition);
         boolean forward = view.dot(facing) > 0;
 
-        if (forward) {
-            camera.orientation = Axis.YP.rotationDegrees(-state.bodyRot);
-        } else {
-            camera.orientation = Axis.YP.rotationDegrees(-state.bodyRot + 180);
-        }
+        camera.orientation = Axis.YP.rotationDegrees(-state.bodyRot);
 
         ScopedValue.where(MIRROR, forward).run(
                 () -> super.submitNameDisplay(state, poseStack, submitNodeCollector, camera)

@@ -74,7 +74,7 @@ public abstract class BakedSheetGlyphMixin {
         if (!FaeRenderer.MIRROR.isBound()) {
             return;
         }
-        if (FaeRenderer.MIRROR.get()) {
+        if (!FaeRenderer.MIRROR.get()) {
             return;
         }
         ci.cancel();

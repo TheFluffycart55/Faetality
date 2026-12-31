@@ -1,4 +1,6 @@
 classTweaker v2 official
 
+transitive-accessible class net/minecraft/client/renderer/feature/TextFeatureRenderer$GlyphRenderer
+
 transitive-extend-enum net/minecraft/client/gui/Font$DisplayMode FAETALITY_NORMAL_BACK
 transitive-extend-enum net/minecraft/client/gui/Font$DisplayMode FAETALITY_SEE_THROUGH_BACK
