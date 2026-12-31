@@ -20,6 +20,8 @@ public class SubmitNodeCollectionMixin {
                 displayMode = Font.DisplayMode.FAETALITY_NORMAL_BACK;
             } else if (displayMode == Font.DisplayMode.SEE_THROUGH) {
                 displayMode = Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK;
+            } else if (displayMode == Font.DisplayMode.POLYGON_OFFSET) {
+                displayMode = Font.DisplayMode.FAETALITY_POLYGON_OFFSET_BACK;
             }
         }
         return original.call(pose, x, y, name, lightCoords, color, backgroundColor, displayMode);

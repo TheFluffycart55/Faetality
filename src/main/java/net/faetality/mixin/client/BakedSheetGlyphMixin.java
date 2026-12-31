@@ -57,7 +57,7 @@ public abstract class BakedSheetGlyphMixin {
     private float u1;
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void yeah(
+    private void reflectAcrossTheYAxis(
             final boolean italic,
             final float x,
             final float y,
@@ -87,5 +87,29 @@ public abstract class BakedSheetGlyphMixin {
         builder.addVertex(pose, x1 + shearY1 + extraThickness, y1 + extraThickness, z).setColor(color).setUv(this.u1, this.v1).setLight(packedLightCoords);
         builder.addVertex(pose, x0 + shearY1 - extraThickness, y1 + extraThickness, z).setColor(color).setUv(this.u0, this.v1).setLight(packedLightCoords);
         builder.addVertex(pose, x0 + shearY0 - extraThickness, y0 - extraThickness, z).setColor(color).setUv(this.u0, this.v0).setLight(packedLightCoords);
+    }
+
+    @Inject(method = "buildEffect", at = @At("HEAD"), cancellable = true)
+    private void reflectAcrossTheYAxis(
+            final BakedSheetGlyph.EffectInstance effect,
+            final float offset,
+            final float z,
+            final int color,
+            final VertexConsumer buffer,
+            final int packedLightCoords,
+            final Matrix4fc pose,
+            CallbackInfo ci
+    ) {
+        if (!FaeRenderer.MIRROR.isBound()) {
+            return;
+        }
+        if (!FaeRenderer.MIRROR.get()) {
+            return;
+        }
+        ci.cancel();
+        buffer.addVertex(pose, effect.x0() + offset, effect.y0() + offset, z).setColor(color).setUv(this.u1, this.v0).setLight(packedLightCoords);
+        buffer.addVertex(pose, effect.x1() + offset, effect.y0() + offset, z).setColor(color).setUv(this.u1, this.v1).setLight(packedLightCoords);
+        buffer.addVertex(pose, effect.x1() + offset, effect.y1() + offset, z).setColor(color).setUv(this.u0, this.v1).setLight(packedLightCoords);
+        buffer.addVertex(pose, effect.x0() + offset, effect.y1() + offset, z).setColor(color).setUv(this.u0, this.v0).setLight(packedLightCoords);
     }
 }

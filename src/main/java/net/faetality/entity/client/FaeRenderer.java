@@ -58,7 +58,7 @@ public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel
         Vec3 originalAnchor = state.nameTagAttachment;
 
         Vec3 facing = Vec3.directionFromRotation(0, state.bodyRot);
-        state.nameTagAttachment = facing.scale(0.2).subtract(0, state.boundingBoxHeight * 0.45, 0);
+        state.nameTagAttachment = facing.scale(2).subtract(0, state.boundingBoxHeight * 0.45, 0);
         Vec3 namePosition = state.nameTagAttachment.add(state.x, state.y, state.z);
         Vec3 view = camera.pos.subtract(namePosition);
         boolean forward = view.dot(facing) > 0;

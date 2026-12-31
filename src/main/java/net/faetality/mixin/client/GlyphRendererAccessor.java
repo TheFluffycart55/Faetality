@@ -8,6 +8,4 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface GlyphRendererAccessor {
     @Accessor("displayMode")
     Font.DisplayMode faetality$getDisplayMode();
-    @Accessor("displayMode")
-    void faetality$setDisplayMode(Font.DisplayMode displayMode);
 }

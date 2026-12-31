@@ -7,6 +7,7 @@ import net.faetality.entity.client.FaeRenderer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.renderer.feature.TextFeatureRenderer;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,20 +15,19 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 
 @Mixin(TextFeatureRenderer.class)
 public class TextFeatureRendererMixin {
-    @WrapOperation(method = "buildGroup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/TextFeatureRenderer;renderText(Lnet/minecraft/client/gui/Font;Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$GlyphRenderer;Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$Content$Text;)V"))
-    private void yeah(Font font, @Coerce Font.GlyphVisitor glyphRenderer, TextFeatureRenderer.Content.Text content, Operation<Void> original) {
-        Font.DisplayMode displayMode = ((GlyphRendererAccessor) glyphRenderer).faetality$getDisplayMode();
-        if (displayMode == Font.DisplayMode.FAETALITY_NORMAL_BACK) {
-            ((GlyphRendererAccessor) glyphRenderer).faetality$setDisplayMode(Font.DisplayMode.NORMAL);
-            ScopedValue.where(FaeRenderer.MIRROR, true).run(() -> original.call(font, glyphRenderer, content));
-            return;
+    @WrapOperation(method = "renderText", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$GlyphRenderer;displayMode:Lnet/minecraft/client/gui/Font$DisplayMode;", opcode = Opcodes.PUTFIELD))
+    private static void changeTo(@Coerce Font.GlyphVisitor instance, Font.DisplayMode value, Operation<Void> original) {
+        Font.DisplayMode current = ((GlyphRendererAccessor) instance).faetality$getDisplayMode();
+        if (current == Font.DisplayMode.FAETALITY_NORMAL_BACK || current == Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK || current == Font.DisplayMode.FAETALITY_POLYGON_OFFSET_BACK) {
+            if (value == Font.DisplayMode.NORMAL) {
+                value = Font.DisplayMode.FAETALITY_NORMAL_BACK;
+            } else if (value == Font.DisplayMode.SEE_THROUGH) {
+                value = Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK;
+            } else if (value == Font.DisplayMode.POLYGON_OFFSET) {
+                value = Font.DisplayMode.FAETALITY_POLYGON_OFFSET_BACK;
+            }
         }
-        if (displayMode == Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK) {
-            ((GlyphRendererAccessor) glyphRenderer).faetality$setDisplayMode(Font.DisplayMode.SEE_THROUGH);
-            ScopedValue.where(FaeRenderer.MIRROR, true).run(() -> original.call(font, glyphRenderer, content));
-            return;
-        }
-        original.call(font, glyphRenderer, content);
+        original.call(instance, value);
     }
 
     @SuppressWarnings("unused")
@@ -51,6 +51,13 @@ public class TextFeatureRendererMixin {
                     ScopedValue.where(FaeRenderer.MIRROR, true).run(() -> original.call(renderable));
                 } finally {
                     this.displayMode = Font.DisplayMode.FAETALITY_SEE_THROUGH_BACK;
+                }
+            } else if (this.displayMode == Font.DisplayMode.POLYGON_OFFSET) {
+                try {
+                    this.displayMode = Font.DisplayMode.SEE_THROUGH;
+                    ScopedValue.where(FaeRenderer.MIRROR, true).run(() -> original.call(renderable));
+                } finally {
+                    this.displayMode = Font.DisplayMode.FAETALITY_POLYGON_OFFSET_BACK;
                 }
             } else {
                 original.call(renderable);
