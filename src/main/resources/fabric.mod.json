@@ -28,6 +28,7 @@
 	"mixins": [
 		"faetality.mixins.json"
 	],
+    "accessWidener": "faetality.classtweaker",
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4.1",

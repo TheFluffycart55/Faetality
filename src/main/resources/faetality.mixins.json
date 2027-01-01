@@ -1,15 +1,23 @@
 {
-	"required": true,
-	"package": "net.faetality.mixin",
-	"compatibilityLevel": "JAVA_25",
-	"mixins": [
-		"PlayerMixin",
-		"LivingEntityMixin"
-	],
-	"injectors": {
-		"defaultRequire": 1
-	},
-	"overwrites": {
-		"requireAnnotations": true
-	}
+  "required": true,
+  "package": "net.faetality.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "LivingEntityMixin",
+    "PlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "client": [
+    "client.BakedSheetGlyphMixin",
+    "client.FontDisplayModeMixin",
+    "client.GlyphRendererAccessor",
+    "client.SubmitNodeCollectionMixin",
+    "client.TextFeatureRendererMixin",
+    "client.TextFeatureRendererMixin$GlyphRendererMixin"
+  ]
 }

@@ -9,7 +9,6 @@ import net.faetality.entity.client.FaeProjectileModel;
 import net.faetality.entity.client.FaeProjectileRenderer;
 import net.faetality.entity.client.FaeRenderer;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 
 public class FaetalityClient implements ClientModInitializer {
