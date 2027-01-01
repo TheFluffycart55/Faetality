@@ -18,10 +18,15 @@ public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel
 
     private static final Identifier FAE_PASSIVE = Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "textures/entity/fae/fae.png");
     private static final Identifier FAE_ACTIVE = Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "textures/entity/fae/fae_angered.png");
+    private boolean isFaeAngry = false;
 
     public FaeRenderer(EntityRendererProvider.Context context) {
         super(context, new FaeModel(context.bakeLayer(FaeModelLayerLocations.FAE)), 0.25f);
-        this.addLayer(new FaeHornsLayer<>(this));
+            if (isFaeAngry)
+            {
+                this.addLayer(new FaeAggroHornsLayer<>(this));
+            }
+        else this.addLayer(new FaeHornsLayer<>(this));
         this.addLayer(new FaeAggroHornsLayer<>(this));
     }
 
@@ -40,6 +45,7 @@ public class FaeRenderer extends MobRenderer<FaeEntity, FaeRenderState, FaeModel
         super.extractRenderState(entity, state, partialTicks);
         //Need to replace this check. It should be whenever the Fae locks onto you as a target, but wanted to get the texture swap working
         state.isAggro = !entity.isCharging();
+        isFaeAngry = state.isAggro;
         this.shouldRenderLayers(state);
         state.idleAnimationState.copyFrom(entity.idleAnimationState);
     }

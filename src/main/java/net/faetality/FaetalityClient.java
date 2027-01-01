@@ -10,6 +10,7 @@ import net.faetality.entity.client.FaeProjectileRenderer;
 import net.faetality.entity.client.FaeRenderer;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 
 public class FaetalityClient implements ClientModInitializer {
     @Override

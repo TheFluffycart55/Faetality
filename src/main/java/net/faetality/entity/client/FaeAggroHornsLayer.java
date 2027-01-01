@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 
 public class FaeAggroHornsLayer<M extends FaeModel> extends EyesLayer<FaeRenderState, M> {
     //entityTranslucentEmissive makes it see-through, for a solid glow use RenderTypes.eyes
-    private static final RenderType FAE_AGGRO_HORNS = RenderTypes.entityTranslucentEmissive(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "textures/entity/fae/fae_glowing_layer_angered.png"));
+    private static final RenderType FAE_AGGRO_HORNS = RenderTypes.eyes(Identifier.fromNamespaceAndPath(Faetality.MOD_ID, "textures/entity/fae/fae_glowing_layer_angered.png"));
 
     public FaeAggroHornsLayer(final RenderLayerParent<FaeRenderState, M> renderer) {
         super(renderer);

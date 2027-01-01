@@ -1,6 +1,7 @@
 package net.faetality.entity.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.faetality.Faetality;
 import net.faetality.entity.custom.FaeEntity;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.data.models.model.TexturedModel;
@@ -69,15 +70,25 @@ public class FaeModel extends EntityModel<FaeRenderState> {
 
         PartDefinition right_arm = body.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(24, 25).addBox(-2.0F, -0.5F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-1.5F, 0.5F, 0.0F));
 
-        PartDefinition left_wing = body.addOrReplaceChild("left_wing", CubeListBuilder.create().texOffs(13, 9).addBox(0.0F, -3.0F, 0.0F, 0.0F, 6.0F, 7.0F, new CubeDeformation(0.0F)), PartPose.offset(0.5F, 3.0F, 1.0F));
+        PartDefinition left_wing = body.addOrReplaceChild("left_wing", CubeListBuilder.create().texOffs(18, 9).addBox(0.0F, -3.0F, 0.0F, 0.0F, 6.0F, 7.0F, new CubeDeformation(0.0F)), PartPose.offset(0.5F, 3.0F, 1.0F));
 
-        PartDefinition right_wing = body.addOrReplaceChild("right_wing", CubeListBuilder.create().texOffs(13, 9).addBox(0.0F, -3.0F, 0.0F, 0.0F, 6.0F, 7.0F, new CubeDeformation(0.0F)), PartPose.offset(-0.5F, 3.0F, 1.0F));
+        PartDefinition right_wing = body.addOrReplaceChild("right_wing", CubeListBuilder.create().texOffs(18, 9).mirror().addBox(0.0F, -3.0F, 0.0F, 0.0F, 6.0F, 7.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(-0.5F, 3.0F, 1.0F));
 
         return LayerDefinition.create(meshdefinition, 32, 32);
     }
+
     @Override
     public void setupAnim(FaeRenderState entity) {
+        float animationSpeed = entity.walkAnimationSpeed;
+        float animationPos = entity.walkAnimationPos;
         this.root.getAllParts().forEach(ModelPart::resetPose);
+        float flyingFactor = Math.min(animationSpeed / 0.3F, 1.0F);
+        float flapSpeed = entity.ageInTicks * 20.0F * ((float)Math.PI / 180F) + animationPos;
+        float flapAmount = Mth.cos((double)flapSpeed) * (float)Math.PI * 0.15F + animationSpeed;
+        this.right_wing.xRot = 0.43633232F * (1.0F - flyingFactor);
+        this.right_wing.yRot = (-(float)Math.PI / 4F) + flapAmount;
+        this.left_wing.xRot = 0.43633232F * (1.0F - flyingFactor);
+        this.left_wing.yRot = ((float)Math.PI / 4F) - flapAmount;
 //        this.applyHeadRotation(entity.yRot, entity.xRot);
 
         this.idleAnimation.apply(entity.idleAnimationState, entity.ageInTicks, 1f);
